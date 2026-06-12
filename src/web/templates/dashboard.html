@@ -1,0 +1,158 @@
+<!doctype html>
+<html lang="es">
+  <head>
+    <meta charset="utf-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1">
+    <title>Panel ONU semanal</title>
+    <link rel="stylesheet" href="{{ url_for('static', filename='dashboard.css') }}">
+  </head>
+  <body>
+    <main class="page">
+      <header class="hero">
+        <div class="hero-chip">Monitoreo semanal SmartOLT</div>
+        <h1>Panel de clientes ONU</h1>
+        <p>Consulta por semana y compara rapidamente contra la semana anterior.</p>
+      </header>
+
+      <section class="filters">
+        <form method="get" action="/" class="grid">
+          <label>
+            Semana
+            <select name="week">
+              {% for week in weeks %}
+              <option value="{{ week.isoformat() }}" {% if selected_week and week == selected_week %}selected{% endif %}>
+                {{ week.isoformat() }}
+              </option>
+              {% endfor %}
+            </select>
+          </label>
+
+          <label>
+            Buscar cliente / serie / ID externo
+            <input type="text" name="q" value="{{ search }}" placeholder="Ejemplo: HWTC06F1B1A4 o nombre cliente">
+          </label>
+
+          <label>
+            OLT ID
+            <select name="olt_id">
+              <option value="">Todas</option>
+              {% for option in olt_options %}
+              <option value="{{ option }}" {% if olt_raw and option|string == olt_raw %}selected{% endif %}>{{ option }}</option>
+              {% endfor %}
+            </select>
+          </label>
+
+          <label>
+            Estado de senal
+            <select name="signal">
+              <option value="">Todos</option>
+              {% for option in signal_options %}
+              <option value="{{ option }}" {% if signal == option %}selected{% endif %}>{{ option }}</option>
+              {% endfor %}
+            </select>
+          </label>
+
+          <input type="hidden" name="page" value="1">
+
+          <button type="submit">Aplicar filtros</button>
+        </form>
+      </section>
+
+      <section class="stat-grid">
+        <article class="stat-card">
+          <span>Semana seleccionada</span>
+          <strong>{{ selected_week if selected_week else '-' }}</strong>
+        </article>
+        <article class="stat-card">
+          <span>Semana anterior</span>
+          <strong>{{ previous_week if previous_week else '-' }}</strong>
+        </article>
+        <article class="stat-card">
+          <span>Resultados</span>
+          <strong>{{ total_count }}</strong>
+        </article>
+        <article class="stat-card">
+          <span>Paginacion</span>
+          <strong>{{ page }} / {{ total_pages }}</strong>
+        </article>
+      </section>
+
+      <section class="table-wrap">
+        <table>
+          <thead>
+            <tr>
+              <th>OLT</th>
+              <th>Tarjeta</th>
+              <th>Puerto</th>
+              <th>ONU</th>
+              <th>Cliente</th>
+              <th>Serie</th>
+              <th>ID externo</th>
+              <th>Signal</th>
+              <th>1310</th>
+              <th>1490</th>
+              <th>Signal prev</th>
+              <th>1310 prev</th>
+              <th>1490 prev</th>
+            </tr>
+          </thead>
+          <tbody>
+            {% for row in rows %}
+            {% set current_signal = (row.senal_principal or '')|lower %}
+            {% set previous_signal = (row.prev_senal_principal or '')|lower %}
+            <tr>
+              <td>{{ row.id_olt }}</td>
+              <td>{{ row.tarjeta }}</td>
+              <td>{{ row.puerto }}</td>
+              <td>{{ row.onu }}</td>
+              <td class="name-cell">{{ row.nombre or '-' }}</td>
+              <td>{{ row.numero_serie or '-' }}</td>
+              <td>{{ row.id_unico_externo }}</td>
+              <td>
+                <span class="signal-badge {% if 'very good' in current_signal %}good{% elif 'good' in current_signal %}good{% elif 'bad' in current_signal %}bad{% elif 'very bad' in current_signal %}bad{% else %}neutral{% endif %}">
+                  {{ row.senal_principal or '-' }}
+                </span>
+              </td>
+              <td>{{ row.senal_1310 or '-' }}</td>
+              <td>{{ row.senal_1490 or '-' }}</td>
+              <td>
+                <span class="signal-badge {% if 'very good' in previous_signal %}good{% elif 'good' in previous_signal %}good{% elif 'bad' in previous_signal %}bad{% elif 'very bad' in previous_signal %}bad{% else %}neutral{% endif %}">
+                  {{ row.prev_senal_principal or '-' }}
+                </span>
+              </td>
+              <td>{{ row.prev_senal_1310 or '-' }}</td>
+              <td>{{ row.prev_senal_1490 or '-' }}</td>
+            </tr>
+            {% endfor %}
+          </tbody>
+        </table>
+      </section>
+
+      <section class="pager">
+        <div>
+          {% if has_prev %}
+          <a class="page-link" href="/?week={{ selected_week.isoformat() if selected_week else '' }}&q={{ search }}&olt_id={{ olt_raw }}&signal={{ signal }}&page={{ page - 1 }}">Anterior</a>
+          {% else %}
+          <span class="page-link disabled">Anterior</span>
+          {% endif %}
+        </div>
+        <div class="page-numbers">
+          {% for n in page_numbers %}
+            {% if n == page %}
+            <strong class="page-link active">{{ n }}</strong>
+            {% else %}
+            <a class="page-link" href="/?week={{ selected_week.isoformat() if selected_week else '' }}&q={{ search }}&olt_id={{ olt_raw }}&signal={{ signal }}&page={{ n }}">{{ n }}</a>
+            {% endif %}
+          {% endfor %}
+        </div>
+        <div>
+          {% if has_next %}
+          <a class="page-link" href="/?week={{ selected_week.isoformat() if selected_week else '' }}&q={{ search }}&olt_id={{ olt_raw }}&signal={{ signal }}&page={{ page + 1 }}">Siguiente</a>
+          {% else %}
+          <span class="page-link disabled">Siguiente</span>
+          {% endif %}
+        </div>
+      </section>
+    </main>
+  </body>
+</html>

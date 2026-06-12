@@ -1,0 +1,272 @@
+:root {
+  --bg: #eef3f8;
+  --panel: #ffffff;
+  --text: #111827;
+  --muted: #64748b;
+  --accent: #0b5fff;
+  --accent-dark: #003ea8;
+  --line: #dbe3ed;
+  --ok: #0f766e;
+  --bad: #b42318;
+  --neutral: #475467;
+}
+
+* {
+  box-sizing: border-box;
+}
+
+body {
+  margin: 0;
+  font-family: "Manrope", "Trebuchet MS", "Segoe UI", sans-serif;
+  color: var(--text);
+  background:
+    radial-gradient(circle at 8% 4%, #dff2ff 0%, transparent 36%),
+    radial-gradient(circle at 88% 0%, #e6ecff 0%, transparent 30%),
+    var(--bg);
+}
+
+.page {
+  max-width: 1400px;
+  margin: 0 auto;
+  padding: 24px;
+}
+
+.hero {
+  margin-bottom: 14px;
+}
+
+.hero-chip {
+  display: inline-block;
+  padding: 6px 12px;
+  border-radius: 999px;
+  background: #dce8ff;
+  color: #1e3a8a;
+  font-size: 12px;
+  font-weight: 700;
+  letter-spacing: 0.2px;
+}
+
+.hero h1 {
+  margin: 0;
+  font-size: 34px;
+  line-height: 1.05;
+}
+
+.hero p {
+  margin: 10px 0 16px;
+  color: var(--muted);
+  font-size: 15px;
+}
+
+.filters,
+.stat-grid,
+.table-wrap {
+  background: var(--panel);
+  border: 1px solid var(--line);
+  border-radius: 16px;
+  margin-bottom: 16px;
+  padding: 16px;
+  box-shadow: 0 6px 20px rgba(15, 23, 42, 0.06);
+}
+
+.grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(220px, 1fr));
+  gap: 12px;
+  align-items: end;
+}
+
+label {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  font-size: 14px;
+  color: #344054;
+}
+
+input,
+select,
+button {
+  padding: 10px;
+  border: 1px solid var(--line);
+  border-radius: 10px;
+  font-size: 14px;
+}
+
+input:focus,
+select:focus {
+  outline: none;
+  border-color: #8ab4ff;
+  box-shadow: 0 0 0 4px rgba(11, 95, 255, 0.14);
+}
+
+button {
+  background: var(--accent);
+  color: #fff;
+  border: none;
+  cursor: pointer;
+  font-weight: 700;
+  transition: transform 0.12s ease, background 0.12s ease;
+}
+
+button:hover {
+  background: var(--accent-dark);
+  transform: translateY(-1px);
+}
+
+.stat-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(220px, 1fr));
+  gap: 12px;
+}
+
+.stat-card {
+  border: 1px solid #e8edf4;
+  border-radius: 12px;
+  padding: 12px;
+  background: #fbfdff;
+}
+
+.stat-card span {
+  display: block;
+  font-size: 12px;
+  color: var(--muted);
+  margin-bottom: 6px;
+}
+
+.stat-card strong {
+  font-size: 18px;
+}
+
+.pager {
+  background: var(--panel);
+  border: 1px solid var(--line);
+  border-radius: 16px;
+  padding: 12px 14px;
+  display: flex;
+  gap: 10px;
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+}
+
+.table-wrap {
+  overflow: auto;
+}
+
+table {
+  width: 100%;
+  border-collapse: collapse;
+  font-size: 13px;
+}
+
+th,
+td {
+  border-bottom: 1px solid #edf1f6;
+  padding: 9px;
+  text-align: left;
+  white-space: nowrap;
+}
+
+th {
+  position: sticky;
+  top: 0;
+  background: #f5f8fc;
+  color: #344054;
+  font-size: 12px;
+  text-transform: uppercase;
+  letter-spacing: 0.4px;
+}
+
+tbody tr:nth-child(2n) td {
+  background: #fcfdff;
+}
+
+tr:hover td {
+  background: #eef5ff;
+}
+
+.name-cell {
+  max-width: 280px;
+  white-space: normal;
+}
+
+.signal-badge {
+  display: inline-flex;
+  align-items: center;
+  padding: 2px 8px;
+  border-radius: 999px;
+  border: 1px solid transparent;
+  font-size: 12px;
+  font-weight: 700;
+}
+
+.signal-badge.good {
+  color: var(--ok);
+  background: #e6f6f4;
+  border-color: #b7e6df;
+}
+
+.signal-badge.bad {
+  color: var(--bad);
+  background: #ffeceb;
+  border-color: #ffc8c5;
+}
+
+.signal-badge.neutral {
+  color: var(--neutral);
+  background: #eef2f7;
+  border-color: #d9e1ea;
+}
+
+.page-numbers {
+  display: flex;
+  gap: 6px;
+  flex-wrap: wrap;
+}
+
+.page-link {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  min-width: 34px;
+  height: 34px;
+  padding: 0 10px;
+  border: 1px solid #d6e0ef;
+  border-radius: 10px;
+  background: #ffffff;
+  color: #1d4ed8;
+  font-weight: 700;
+  text-decoration: none;
+}
+
+.page-link:hover {
+  background: #e9f1ff;
+}
+
+.page-link.active {
+  border-color: #1d4ed8;
+  background: #1d4ed8;
+  color: #fff;
+}
+
+.page-link.disabled {
+  color: #98a2b3;
+  border-color: #e4e7ec;
+  background: #f8fafc;
+}
+
+@media (max-width: 768px) {
+  .page {
+    padding: 14px;
+  }
+
+  .hero h1 {
+    font-size: 28px;
+  }
+
+  .table-wrap {
+    padding: 8px;
+  }
+}
