@@ -69,9 +69,9 @@ class SmartOltClient:
         items = payload.get("response", [])
         return [self._to_onu_status_current(item) for item in items]
 
-    def get_onus_signals(self, olt_id: int, board: int, port: int) -> list[OnuSignalCurrent]:
+    def get_onus_signals(self, olt_id: int) -> list[OnuSignalCurrent]:
         url = f"{self.base_url}/api/onu/get_onus_signals"
-        params = {"olt_id": olt_id, "board": board, "port": port}
+        params = {"olt_id": olt_id}
         response = self.session.get(url, params=params, timeout=self.timeout_seconds)
         response.raise_for_status()
         payload: dict[str, Any] = response.json()

@@ -14,8 +14,7 @@ from src.smartolt_client import SmartOltClient
 
 LOG_RETENTION_DAYS = 30
 LOG_KEEP_MAX_FILES = 60
-MAX_CALLS_PER_SECOND = 8.0
-JITTER_MAX_SECONDS = 0.06
+JITTER_MAX_SECONDS = 1.5
 BLOCK_BACKOFF_SECONDS = 12
 
 
@@ -69,8 +68,7 @@ def _build_logger() -> tuple[logging.Logger, Path]:
 
 
 def _paced_sleep() -> None:
-    base_delay = 1.0 / MAX_CALLS_PER_SECOND
-    time.sleep(base_delay + random.uniform(0.0, JITTER_MAX_SECONDS))
+    time.sleep(random.uniform(0.0, JITTER_MAX_SECONDS))
 
 
 def _is_rate_limit_error(message: str) -> bool:
@@ -83,28 +81,11 @@ def _is_rate_limit_error(message: str) -> bool:
     )
 
 
-def _get_pon_targets(conn) -> list[tuple[int, int, int]]:
+def _get_olt_ids(conn) -> list[int]:
     with conn.cursor() as cur:
-        cur.execute(
-            """
-            SELECT DISTINCT id_olt, tarjeta, puerto_pon
-            FROM olt_puerto_detalle
-            WHERE tipo_pon IS NOT NULL
-              AND tarjeta IS NOT NULL
-              AND puerto_pon IS NOT NULL
-            ORDER BY id_olt, tarjeta, puerto_pon
-            """
-        )
+        cur.execute("SELECT id_olt FROM olt_lista ORDER BY id_olt")
         rows = cur.fetchall()
-
-    targets: list[tuple[int, int, int]] = []
-    for id_olt, tarjeta, puerto_pon in rows:
-        try:
-            targets.append((int(id_olt), int(tarjeta), int(puerto_pon)))
-        except (TypeError, ValueError):
-            continue
-
-    return targets
+    return [int(row[0]) for row in rows]
 
 
 def main() -> None:
@@ -120,67 +101,56 @@ def main() -> None:
     )
 
     with get_connection(settings.db_dsn) as conn:
-        targets = _get_pon_targets(conn)
+        olt_ids = _get_olt_ids(conn)
         total_calls = 0
         total_onus = 0
         total_rows = 0
-        failed_targets: list[tuple[int, int, int, str]] = []
+        failed_olts: list[tuple[int, str]] = []
 
-        logger.info("Inicio sync ONU senales. objetivos=%s", len(targets))
-        logger.info(
-            "Control API activo: max_calls_per_second=%s, jitter_max_seconds=%s",
-            MAX_CALLS_PER_SECOND,
-            JITTER_MAX_SECONDS,
-        )
+        logger.info("Inicio sync ONU senales. OLTs=%s", len(olt_ids))
+        logger.info("Jitter entre llamadas: max=%ss", JITTER_MAX_SECONDS)
 
-        for olt_id, board, port in targets:
+        for olt_id in olt_ids:
             attempts = 0
             while attempts < 2:
                 try:
                     _paced_sleep()
                     total_calls += 1
                     with conn.transaction():
-                        signals = client.get_onus_signals(olt_id=olt_id, board=board, port=port)
+                        signals = client.get_onus_signals(olt_id=olt_id)
                         total_onus += len(signals)
                         total_rows += upsert_onu_signals_current(conn, signals)
+                    logger.info("olt_id=%s procesada. ONUs=%s", olt_id, len(signals))
                     break
                 except Exception as exc:
                     attempts += 1
                     message = str(exc)
                     if _is_rate_limit_error(message) and attempts < 2:
                         logger.warning(
-                            "Rate limit detectado en olt_id=%s board=%s port=%s. Esperando %s s y reintentando.",
+                            "Rate limit detectado en olt_id=%s. Esperando %s s y reintentando.",
                             olt_id,
-                            board,
-                            port,
                             BLOCK_BACKOFF_SECONDS,
                         )
                         time.sleep(BLOCK_BACKOFF_SECONDS)
                         continue
 
-                    failed_targets.append((olt_id, board, port, message))
-                    logger.error(
-                        "Error en objetivo olt_id=%s board=%s port=%s: %s",
-                        olt_id,
-                        board,
-                        port,
-                        exc,
-                    )
+                    failed_olts.append((olt_id, message))
+                    logger.error("Error en olt_id=%s: %s", olt_id, exc)
                     break
 
     duration_seconds = round(time.perf_counter() - started, 2)
-    logger.info("Objetivos PON procesados: %s", len(targets))
+    logger.info("OLTs procesadas: %s", len(olt_ids))
     logger.info("Llamadas a endpoint: %s", total_calls)
     logger.info("ONUs recibidas: %s", total_onus)
     logger.info("Filas ONU procesadas: %s", total_rows)
-    logger.info("Objetivos con error: %s", len(failed_targets))
+    logger.info("OLTs con error: %s", len(failed_olts))
     logger.info("Duracion (s): %s", duration_seconds)
     logger.info("Archivo de log: %s", log_path)
 
-    if failed_targets:
-        logger.info("Detalle de errores (maximo 10):")
-        for olt_id, board, port, err in failed_targets[:10]:
-            logger.info("- olt_id=%s, board=%s, port=%s: %s", olt_id, board, port, err)
+    if failed_olts:
+        logger.info("Detalle de errores:")
+        for olt_id, err in failed_olts:
+            logger.info("- olt_id=%s: %s", olt_id, err)
 
 
 if __name__ == "__main__":
